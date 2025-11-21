@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zehirik İstasyon | Kuzey Hattı</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+    <style>
+        /* FONT: Genel yazı tipi (Outfit) ve Logo yazı tipi (Oswald) */
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Oswald:wght@700&display=swap');
+        
+        :root {
+            --bg-main: #141414;
+            --bg-sidebar: #0f0f0f;
+            --bg-active: #2b0f0f;
+            --border: #333333;
+            --accent: #7f1d1d; /* Koyu Kırmızı */
+            --highlight: #dc2626; /* Parlak Kırmızı */
+            --text-main: #ffffff;
+        }
+
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background-color: var(--bg-main); 
+            color: var(--text-main);
+        }
+
+        /* --- YENİ CSS LOGO TASARIMI (Vektörel & Şeffaf) --- */
+        .zehirik-logo-container {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* İK Sembolü */
+        .ik-symbol {
+            position: relative;
+            width: 30px;
+            height: 45px;
+            margin-bottom: 4px;
+        }
+        /* Ortak Dik Gövde */
+        .ik-stem { position: absolute; left: 0; bottom: 0; width: 7px; height: 32px; background: var(--highlight); clip-path: polygon(0 0, 100% 5%, 100% 100%, 0 95%); }
+        /* İ'nin Noktası */
+        .ik-dot { position: absolute; left: 0; top: 0; width: 7px; height: 7px; background: var(--highlight); transform: skewX(-15deg); }
+        /* K'nın Kolları */
+        .ik-k-arm-up { position: absolute; left: 6px; top: 12px; width: 20px; height: 6px; background: var(--highlight); transform: rotate(-35deg); clip-path: polygon(0 0, 80% 0, 100% 100%, 0 100%); }
+        .ik-k-arm-down { position: absolute; left: 8px; top: 24px; width: 22px; height: 6px; background: var(--accent); transform: rotate(40deg); clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%); }
+
+        /* Alt Yazı */
+        .logo-text-group { font-family: 'Oswald', sans-serif; line-height: 0.9; text-transform: uppercase; }
+        .logo-text-ist { font-size: 11px; letter-spacing: 1px; color: #aaa; }
+        .logo-text-kuz { font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--highlight); }
+
+        /* Logo Boyutlandırma Sınıfları */
+        .logo-sm { transform: scale(1); transform-origin: left top; }
+        .logo-lg { transform: scale(4); opacity: 0.15; filter: drop-shadow(0 0 20px var(--accent)); }
+
+        /* --- Scrollbar --- */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-sidebar); }
+        ::-webkit-scrollbar-thumb { background: #404040; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        /* --- EDITOR STYLES --- */
+        .ql-toolbar.ql-snow { background-color: var(--bg-main); border-color: var(--border) !important; border-bottom: 1px solid #333; padding: 15px; }
+        .ql-container.ql-snow { background-color: var(--bg-main); border: none !important; color: var(--text-main); font-size: 16px; height: 100%; }
+        .ql-editor { padding: 2rem; color: #eeeeee; }
+        .ql-snow .ql-stroke, .ql-snow .ql-fill, .ql-snow .ql-picker { color: #ffffff !important; fill: #ffffff !important; stroke: #ffffff !important; opacity: 0.8; }
+        .ql-snow.ql-toolbar button:hover .ql-stroke, .ql-snow.ql-toolbar button.ql-active .ql-stroke { stroke: var(--highlight) !important; opacity: 1; }
+        .ql-snow.ql-toolbar button:hover .ql-fill, .ql-snow.ql-toolbar button.ql-active .ql-fill { fill: var(--highlight) !important; opacity: 1; }
+
+        /* --- UI Elements --- */
+        .edit-input { background: transparent; border: none; border-bottom: 1px solid var(--highlight); color: white; width: 100%; outline: none; font-weight: bold; padding: 0; margin: 0; }
+        .category-input { text-transform: uppercase; border-bottom: 2px solid var(--highlight); }
+        .note-input { font-size: 0.75rem; border-bottom: 1px solid var(--highlight); color: #d1d5db; }
+        .category-selected { border: 1px solid var(--accent) !important; box-shadow: 0 0 20px rgba(127, 29, 29, 0.2); background-color: #1a0505 !important; }
+        .active-note-item { background-color: var(--bg-active); border-left: 3px solid var(--highlight); }
+        .btn-red-primary { background: linear-gradient(to right, #991b1b, #7f1d1d); }
+        .btn-red-primary:hover { background: linear-gradient(to right, #b91c1c, #991b1b); box-shadow: 0 0 15px rgba(220, 38, 38, 0.4); }
+        .placeholder-white::placeholder { color: rgba(255, 255, 255, 0.5); }
+        .sortable-ghost { opacity: 0.5; background: var(--bg-active); border: 1px dashed var(--highlight); }
+        .modal-overlay { background-color: rgba(0,0,0,0.85); }
+        .modal-box { background: #1a0505; border: 1px solid var(--accent); box-shadow: 0 0 30px rgba(220, 38, 38, 0.3); }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden selection:bg-red-900 selection:text-white" x-data="app()">
+
+    <div x-show="showDeleteModal" class="modal-overlay fixed inset-0 z-[999] flex items-center justify-center px-4" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" style="display: none;">
+        <div class="modal-box w-full max-w-md p-6 rounded-lg text-center" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-90 translate-y-4" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-90 translate-y-4">
+            <i class="fas fa-radiation text-5xl text-red-600 mb-4 animate-pulse"></i>
+            <h3 class="text-xl font-bold text-white mb-2 tracking-wider uppercase font-['Oswald']">Kritik İşlem</h3>
+            <p class="text-gray-400 text-sm mb-6">Bu veri kalıcı olarak yok edilecek. Onaylıyor musun?</p>
+            <div class="flex gap-3 justify-center">
+                <button @click="cancelDelete()" class="px-4 py-2 bg-[#333] hover:bg-[#444] rounded text-sm font-bold transition">İPTAL</button>
+                <button @click="confirmDelete()" class="px-4 py-2 bg-red-700 hover:bg-red-600 text-white rounded text-sm font-bold transition shadow-lg shadow-red-900/30">ONAYLA VE SİL</button>
+            </div>
+        </div>
+    </div>
+
+    <aside class="w-80 bg-[#0f0f0f] border-r border-[#333] flex flex-col shadow-2xl z-20">
+        
+        <div class="h-20 flex items-center px-6 border-b border-[#333] shrink-0 bg-[#0a0a0a] gap-4">
+            <div class="zehirik-logo-container logo-sm">
+                <div class="ik-symbol">
+                    <div class="ik-stem"></div>
+                    <div class="ik-dot"></div>
+                    <div class="ik-k-arm-up"></div>
+                    <div class="ik-k-arm-down"></div>
+                </div>
+                <div class="logo-text-group">
+                    <div class="logo-text-ist">İSTASYON</div>
+                    <div class="logo-text-kuz">KUZEY</div>
+                </div>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm text-gray-200 leading-tight tracking-wide">YOUTUBE NOTLARIM</h1>
+                <p class="text-[9px] text-red-600 font-bold tracking-[0.2em] uppercase">Kişisel Panel</p>
+            </div>
+        </div>
+
+        <div class="p-5 space-y-4 border-b border-[#333]">
+            <div class="grid grid-cols-2 gap-3">
+                <button @click="addCategory" class="bg-[#1a1a1a] border border-[#333] hover:border-gray-500 text-gray-300 py-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 group">
+                    <i class="fas fa-folder-plus text-gray-500 group-hover:text-red-500 transition"></i> KATEGORİ
+                </button>
+                <button @click="addNote" class="btn-red-primary text-white py-2.5 rounded-lg text-xs font-bold shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fas fa-plus"></i> NOT EKLE
+                </button>
+            </div>
+            <div class="relative group">
+                <i class="fas fa-search absolute left-3 top-3 text-gray-600 group-focus-within:text-red-500 transition text-xs"></i>
+                <input x-model="search" type="text" placeholder="Filtrele..." class="w-full bg-[#1a1a1a] border border-[#333] rounded-lg pl-9 pr-3 py-2 text-sm text-gray-300 focus:border-red-800 outline-none transition shadow-inner">
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 space-y-4" id="categories-list">
+            <template x-for="cat in filteredData" :key="cat.id">
+                <div @click="setActiveCategory(cat.id)" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 -translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="rounded border transition-all duration-300 group/cat overflow-hidden" :class="activeCatId === cat.id ? 'category-selected' : 'bg-[#1c1c1c] border-[#333] hover:border-[#525252]'" :data-id="cat.id">
+                    <div class="px-3 py-3 flex items-center justify-between handle-cat cursor-pointer select-none border-b border-[#333/50]" :class="activeCatId === cat.id ? 'bg-[#2b0f0f]' : 'bg-[#202020]'">
+                        <div class="flex items-center gap-3 flex-1 overflow-hidden">
+                            <i class="fas fa-grip-vertical text-[#404040] hover:text-red-500 transition"></i>
+                            <template x-if="editingCatId === cat.id">
+                                <input type="text" x-model="cat.name" @keydown.enter="finishEditCat()" @click.away="finishEditCat()" class="edit-input category-input text-xs" x-init="$el.focus()">
+                            </template>
+                            <template x-if="editingCatId !== cat.id">
+                                <div @dblclick="startEditCat(cat.id)" class="flex flex-col flex-1" title="İsim değiştirmek için çift tıkla">
+                                    <span class="text-xs font-bold uppercase tracking-wider truncate" :class="activeCatId === cat.id ? 'text-red-500' : 'text-gray-400'" x-text="cat.name || 'İSİMSİZ'"></span>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="flex items-center gap-2">
+                             <div x-show="activeCatId === cat.id" class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse shadow-[0_0_10px_red]"></div>
+                             <button @click.stop="requestDelete('cat', cat.id)" class="text-gray-600 hover:text-red-500 opacity-0 group-hover/cat:opacity-100 transition px-1"><i class="fas fa-trash-alt text-[10px]"></i></button>
+                        </div>
+                    </div>
+                    <div class="notes-container min-h-[10px] p-1 space-y-1" :data-cat-id="cat.id">
+                        <template x-for="note in cat.notes" :key="note.id">
+                            <div @click.stop="selectNote(cat.id, note.id)" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-x-[-10px]" x-transition:enter-end="opacity-100 translate-x-0" class="note-item p-2 rounded cursor-pointer transition-all duration-200 group/note border-l-4 border-transparent hover:bg-[#2b0f0f] hover:border-red-900" :class="isActive(note.id) ? 'active-note-item' : 'text-gray-400'" :data-id="note.id">
+                                <div class="flex justify-between items-center h-5">
+                                    <div class="flex-1 overflow-hidden mr-2">
+                                        <template x-if="editingNoteId === note.id">
+                                            <input type="text" x-model="note.title" @keydown.enter="finishEditNote()" @click.stop @click.away="finishEditNote()" class="edit-input note-input w-full bg-transparent outline-none text-xs text-white" x-init="$el.focus()">
+                                        </template>
+                                        <template x-if="editingNoteId !== note.id">
+                                            <span @dblclick="startEditNote(note.id)" class="text-xs font-semibold text-gray-300 truncate w-full block hover:text-white transition" title="İsim değiştirmek için çift tıkla" x-text="note.title || 'Başlıksız Not'"></span>
+                                        </template>
+                                    </div>
+                                    <button @click.stop="requestDelete('note', cat.id, note.id)" class="text-gray-600 hover:text-red-500 opacity-0 group-hover/note:opacity-100 transition"><i class="fas fa-times text-[10px]"></i></button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col bg-[#141414] relative">
+        
+        <div x-show="!activeNote" class="absolute inset-0 flex flex-col items-center justify-center z-0 select-none pointer-events-none">
+            <div class="zehirik-logo-container logo-lg">
+                <div class="ik-symbol">
+                    <div class="ik-stem"></div>
+                    <div class="ik-dot"></div>
+                    <div class="ik-k-arm-up"></div>
+                    <div class="ik-k-arm-down"></div>
+                </div>
+                <div class="logo-text-group">
+                    <div class="logo-text-ist">İSTASYON</div>
+                    <div class="logo-text-kuz">KUZEY</div>
+                </div>
+            </div>
+            </div>
+
+        <div x-show="activeNote" class="flex-1 flex flex-col h-full z-10">
+            <div class="h-16 flex items-center justify-between px-8 bg-[#141414] shrink-0 border-b border-[#333]">
+                <div class="flex-1 mr-8 relative">
+                    <input x-model="activeNoteTitle" @input="updateTitle" type="text" placeholder="BAŞLIK GİRİNİZ..." class="w-full bg-transparent text-xl font-bold text-white outline-none placeholder-white border-b border-transparent focus:border-red-900 transition pb-1 uppercase tracking-wide">
+                </div>
+                <button @click="saveData()" class="bg-[#1a1a1a] hover:bg-[#2b0f0f] text-white hover:text-red-500 border border-[#333] hover:border-red-900 px-5 py-2 rounded text-[10px] font-bold tracking-widest transition flex items-center gap-2"><i class="fas fa-save"></i> <span x-text="saveMsg">KAYDET</span></button>
+            </div>
+            <div class="flex-1 overflow-hidden flex flex-col relative"><div id="editor" class="flex-1"></div></div>
+        </div>
+    </main>
+
+    <script>
+        let quill;
+        function app() {
+            return {
+                search: '', categories: [], activeNote: null, activeCatId: null, editingCatId: null, editingNoteId: null, activeNoteTitle: '', saveMsg: 'KAYDET', showDeleteModal: false, deleteTarget: null,
+                init() {
+                    const saved = localStorage.getItem('zehirikUltimateDB');
+                    if (saved) { this.categories = JSON.parse(saved); } else { this.categories = [{ id: 'c1', name: 'GENEL', notes: [] }]; }
+                    if(this.categories.length > 0) this.activeCatId = this.categories[0].id;
+                    this.$nextTick(() => { this.initQuill(); this.initDragDrop(); });
+                },
+                get filteredData() { if (this.search === '') return this.categories; const s = this.search.toLowerCase(); return this.categories.map(cat => { if (cat.name.toLowerCase().includes(s)) return cat; const filteredNotes = cat.notes.filter(n => n.title.toLowerCase().includes(s)); if (filteredNotes.length > 0) return { ...cat, notes: filteredNotes }; return null; }).filter(Boolean); },
+                setActiveCategory(id) { this.activeCatId = id; },
+                addCategory() { const newId = 'cat-' + Date.now(); this.categories.unshift({ id: newId, name: '', notes: [] }); this.activeCatId = newId; this.$nextTick(() => { this.startEditCat(newId); this.initDragDrop(); document.getElementById('categories-list').scrollTop = 0; }); this.saveToStorage(); },
+                startEditCat(id) { this.editingCatId = id; }, finishEditCat() { const cat = this.categories.find(c => c.id === this.editingCatId); if(cat && !cat.name.trim()) cat.name = 'YENİ KONU'; this.editingCatId = null; this.saveToStorage(); },
+                addNote() { if (this.categories.length === 0) return alert('Önce bir kategori oluştur!'); if (!this.activeCatId) this.activeCatId = this.categories[0].id; const cat = this.categories.find(c => c.id === this.activeCatId); if (!cat) return; const newNote = { id: 'note-' + Date.now(), title: '', content: '', updatedAt: Date.now() }; cat.notes.unshift(newNote); this.$nextTick(() => { this.selectNote(this.activeCatId, newNote.id); this.startEditNote(newNote.id); }); this.saveToStorage(); },
+                startEditNote(id) { this.editingNoteId = id; }, finishEditNote() { let foundNote = null; this.categories.forEach(cat => { const note = cat.notes.find(n => n.id === this.editingNoteId); if(note) foundNote = note; }); if(foundNote) { if(!foundNote.title.trim()) foundNote.title = 'BAŞLIKSIZ NOT'; if(this.activeNote && this.activeNote.id === foundNote.id) this.activeNoteTitle = foundNote.title; } this.editingNoteId = null; this.saveToStorage(); },
+                selectNote(catId, noteId) { this.activeCatId = catId; const cat = this.categories.find(c => c.id === catId); const note = cat.notes.find(n => n.id === noteId); this.activeNote = note; this.activeNoteTitle = note.title; if (quill) quill.root.innerHTML = note.content; },
+                updateTitle() { if(this.activeNote) { this.activeNote.title = this.activeNoteTitle; this.saveToStorage(); } },
+                isActive(noteId) { return this.activeNote && this.activeNote.id === noteId; },
+                requestDelete(type, id, noteId = null) { this.deleteTarget = { type, id, noteId }; this.showDeleteModal = true; },
+                cancelDelete() { this.showDeleteModal = false; this.deleteTarget = null; },
+                confirmDelete() { if (!this.deleteTarget) return; if (this.deleteTarget.type === 'cat') { this.categories = this.categories.filter(c => c.id !== this.deleteTarget.id); if(this.activeCatId === this.deleteTarget.id) { this.activeCatId = this.categories.length > 0 ? this.categories[0].id : null; this.activeNote = null; } } else if (this.deleteTarget.type === 'note') { const cat = this.categories.find(c => c.id === this.deleteTarget.id); if(cat) { cat.notes = cat.notes.filter(n => n.id !== this.deleteTarget.noteId); if(this.activeNote && this.activeNote.id === this.deleteTarget.noteId) this.activeNote = null; } } this.saveToStorage(); this.showDeleteModal = false; this.deleteTarget = null; },
+                initQuill() { quill = new Quill('#editor', { theme: 'snow', placeholder: '', modules: { toolbar: [ [{ 'header': [1, 2, 3, false] }], [{ 'font': [] }], ['bold', 'italic', 'underline', 'strike'], [{ 'color': [] }, { 'background': [] }], [{ 'align': [] }], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['link', 'image', 'code-block'], ['clean'] ] } }); quill.on('text-change', () => { if (this.activeNote) { this.activeNote.content = quill.root.innerHTML; this.saveToStorage(); } }); },
+                saveData() { this.saveToStorage(); this.saveMsg = 'KAYDEDİLDİ'; setTimeout(() => this.saveMsg = 'KAYDET', 1500); },
+                saveToStorage() { localStorage.setItem('zehirikUltimateDB', JSON.stringify(this.categories)); },
+                initDragDrop() { Sortable.create(document.getElementById('categories-list'), { handle: '.handle-cat', animation: 200, ghostClass: 'sortable-ghost', onEnd: (evt) => { const item = this.categories.splice(evt.oldIndex, 1)[0]; this.categories.splice(evt.newIndex, 0, item); this.saveToStorage(); } }); document.querySelectorAll('.notes-container').forEach(el => { Sortable.create(el, { group: 'notes', animation: 200, ghostClass: 'sortable-ghost', onEnd: (evt) => { const fromId = evt.from.getAttribute('data-cat-id'); const toId = evt.to.getAttribute('data-cat-id'); const fromCat = this.categories.find(c => c.id === fromId); const toCat = this.categories.find(c => c.id === toId); const note = fromCat.notes.splice(evt.oldIndex, 1)[0]; toCat.notes.splice(evt.newIndex, 0, note); if(this.activeNote && this.activeNote.id === note.id) this.activeCatId = toId; this.saveToStorage(); } }); }); }
+            }
+        }
+    </script>
+</body>
+</html>
